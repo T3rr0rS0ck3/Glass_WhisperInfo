@@ -1,0 +1,8 @@
+package-as: Glass_WhisperInfo
+
+# Not included in the addon package (dotfiles like .git, .github and .pkgmeta are ignored automatically)
+ignore:
+  - Media/logo.png
+  - README.md
+  - CURSEFORGE.md
+  - CURSEFORGE_EN.md

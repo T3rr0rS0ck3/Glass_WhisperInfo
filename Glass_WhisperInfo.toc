@@ -1,0 +1,16 @@
+## Interface: 120100, 16001
+## Title: |c00DFBA69Glass Forever|r - Whisper Info
+## Notes: Class, level, guild and zone in Glass' whisper windows, plus buttons to invite, add friend, /who, ignore and copy the name – like WIM.
+## Notes-deDE: Klasse, Stufe, Gilde und Zone in den Flüsterfenstern von Glass, dazu Buttons zum Einladen, Freund hinzufügen, /wer, Ignorieren und Name kopieren – wie bei WIM.
+## Version: @project-version@
+## Author: Robin
+## X-Curse-Project-ID: 1840766
+## Dependencies: Glass
+## SavedVariables: GlassWhisperInfoDB
+## IconTexture: Interface\AddOns\Glass_WhisperInfo\Media\logo
+## Category-enUS: Chat & Communication
+## Category-deDE: Chat & Kommunikation
+
+Locales.lua
+WhisperInfo.lua
+Options.lua
