@@ -81,6 +81,13 @@ local function Readable(value)
   return not (_G.issecretvalue and _G.issecretvalue(value))
 end
 
+-- A BattleTag to key a friend by: the game gives some friends none (an
+-- empty one); those all keyed "bn:" were one chat, mixing friends up
+local function Tag(value)
+  if not Readable(value) or type(value) ~= "string" or value == "" then return nil end
+  return value
+end
+
 local function Color(texture, c, alpha)
   texture:SetVertexColor(c[1], c[2], c[3], alpha or 1)
 end
@@ -148,16 +155,29 @@ local function BNetFriend(tag)
     local count = _G.BNGetNumFriends and _G.BNGetNumFriends() or 0
     for i = 1, count do
       local info = C_BattleNet.GetFriendAccountInfo(i)
-      if info and Readable(info.battleTag) and info.battleTag then friendsByTag[info.battleTag] = info end
+      if info and Tag(info.battleTag) then friendsByTag[info.battleTag] = info end
     end
   end
   return friendsByTag[tag]
 end
 
+-- A friend by account id: from the friends list (asked by id, the game
+-- may know nothing)
+local function BNetFriendByID(bnID)
+  if not (bnID and C_BattleNet) then return nil end
+  if C_BattleNet.GetFriendAccountInfo then
+    for i = 1, (_G.BNGetNumFriends and _G.BNGetNumFriends() or 0) do
+      local info = C_BattleNet.GetFriendAccountInfo(i)
+      if info and Readable(info.bnetAccountID) and info.bnetAccountID == bnID then return info end
+    end
+  end
+  return C_BattleNet.GetAccountInfoByID and C_BattleNet.GetAccountInfoByID(bnID) or nil
+end
+
 local function BNetTag(bnID)
   if not (bnID and C_BattleNet and C_BattleNet.GetAccountInfoByID) then return nil end
   local info = C_BattleNet.GetAccountInfoByID(bnID)
-  return info and Readable(info.battleTag) and info.battleTag or nil
+  return info and Tag(info.battleTag) or nil
 end
 
 ----
@@ -166,30 +186,51 @@ end
 -- remembered (db.bnetChars), so the chats of characters not online now go
 -- there too.
 
-local charToTag, charsAt = {}, -10
+local charToChat, charsAt = {}, -10
 local groups -- chat key -> { the keys whose lines it shows = true }
 
 local function Merging() return S().bnetMerge ~= false end
 
+-- A character in a friend's game: its chat key ("w:name", "-realm" when
+-- not ours) and the name to whisper
+local function CharacterOf(game)
+  local name = game and game.clientProgram == _G.BNET_CLIENT_WOW and Readable(game.characterName) and game.characterName
+  if type(name) ~= "string" or name == "" then return nil end
+  local mine = _G.GetNormalizedRealmName and _G.GetNormalizedRealmName()
+  local realm = Readable(game.realmName) and type(game.realmName) == "string" and game.realmName:gsub("[%s%-]", "") or nil
+  if realm and realm ~= "" and mine and realm ~= mine then
+    return "w:"..name:lower().."-"..realm:lower(), name.."-"..realm
+  end
+  return "w:"..name:lower(), name
+end
+
+-- An entry in the friends list with no BattleTag is a character, not a
+-- Battle.net account (its "account name" is the character's name): whispered
+-- as a character, a Battle.net whisper to it doesn't arrive. Its chat key
+-- and the name to whisper.
+local function TaglessCharacter(account)
+  if not account or Tag(account.battleTag) then return nil end
+  local key, target = CharacterOf(account.gameAccountInfo)
+  if key then return key, target end
+  local name = Readable(account.accountName) and account.accountName
+  if type(name) ~= "string" or name == "" or name:find("|") then return nil end
+  return "w:"..name:lower(), name
+end
+
 local function LearnCharacters()
   if GetTime() - charsAt < 3 then return end
   charsAt = GetTime()
-  wipe(charToTag)
+  wipe(charToChat)
   if not (C_BattleNet and C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendNumGameAccounts
     and C_BattleNet.GetFriendGameAccountInfo) then return end
-  local mine = _G.GetNormalizedRealmName and _G.GetNormalizedRealmName()
   for i = 1, (_G.BNGetNumFriends and _G.BNGetNumFriends() or 0) do
     local account = C_BattleNet.GetFriendAccountInfo(i)
-    local tag = account and Readable(account.battleTag) and account.battleTag
+    local tag = account and Tag(account.battleTag)
     if tag then
       for j = 1, (C_BattleNet.GetFriendNumGameAccounts(i) or 0) do
-        local game = C_BattleNet.GetFriendGameAccountInfo(i, j)
-        local name = game and game.clientProgram == _G.BNET_CLIENT_WOW and Readable(game.characterName) and game.characterName
-        if type(name) == "string" and name ~= "" then
-          local realm = Readable(game.realmName) and type(game.realmName) == "string" and game.realmName:gsub("[%s%-]", "") or nil
-          local key = "w:"..name:lower()
-          if realm and realm ~= "" and mine and realm ~= mine then key = key.."-"..realm:lower() end
-          charToTag[key] = tag
+        local key = CharacterOf(C_BattleNet.GetFriendGameAccountInfo(i, j))
+        if key then
+          charToChat[key] = "bn:"..tag
           db.bnetChars[key] = tag
         end
       end
@@ -201,7 +242,8 @@ end
 local function Canonical(key)
   if type(key) ~= "string" or key:sub(1, 2) ~= "w:" or not Merging() then return key end
   LearnCharacters()
-  local tag = charToTag[key] or db.bnetChars[key]
+  if charToChat[key] then return charToChat[key] end
+  local tag = Tag(db.bnetChars[key])
   return tag and ("bn:"..tag) or key
 end
 
@@ -209,7 +251,7 @@ local function Members(key)
   if not groups then
     groups = {}
     local function Put(raw)
-      if type(raw) ~= "string" then return end
+      if type(raw) ~= "string" or raw == "bn:" then return end
       local chat = Canonical(raw)
       groups[chat] = groups[chat] or {}
       groups[chat][raw] = true
@@ -236,6 +278,11 @@ local function Chat(key)
   if key:sub(1, 3) == "bn:" then
     chat.bn = true
     chat.tag = chat.tag or key:sub(4)
+  elseif key:sub(1, 5) == "bnid:" then
+    -- (a friend the game gives no BattleTag: by their account id)
+    chat.bn = true
+    chat.bnID = tonumber(key:sub(6))
+    chat.account = BNetFriendByID(chat.bnID)
   end
   -- A character: their class, also from what the plugin learned about them
   if not chat.bn and not chat.class then
@@ -243,7 +290,7 @@ local function Chat(key)
     chat.class = known and known.class or nil
   end
   if chat.bn then
-    local account = BNetFriend(chat.tag)
+    local account = chat.account or BNetFriend(chat.tag)
     chat.account = account
     local accountName = account and account.accountName
     if accountName and Readable(accountName) then chat.name = accountName end
@@ -284,7 +331,7 @@ end
 -- from = that character's key (Battle.net lines have none)
 local function Lines(key)
   local lines = {}
-  local friend = key:sub(1, 3) == "bn:"
+  local friend = key:sub(1, 3) == "bn:" or key:sub(1, 5) == "bnid:"
   for _, raw in ipairs(Members(key)) do
     local from = friend and raw:sub(1, 2) == "w:" and raw or nil
     local saved = GlassSaved()[raw]
@@ -330,7 +377,8 @@ end
 local function ChatKeys()
   local keys, seen = {}, {}
   local function Add(key)
-    if seen[key] or type(key) ~= "string" then return end
+    -- ("bn:": Glass' one entry for all friends with no BattleTag, mixed)
+    if seen[key] or type(key) ~= "string" or key == "bn:" then return end
     local last = LastLine(key)
     local at = last and tonumber(last.time) or 0
     local hidden = db.hiddenChats[key]
@@ -394,19 +442,24 @@ end
 local function Send(chat, message)
   if chat.bn then
     local account = chat.account or BNetFriend(chat.tag)
-    local bnID = account and account.bnetAccountID
+    local bnID = (account and account.bnetAccountID) or chat.bnID
     if not bnID then
       print("|cffdfba69Glass Whisper Info|r:", L["This Battle.net friend isn't online."])
       return
     end
-    if C_BattleNet and C_BattleNet.SendWhisper then
-      pcall(C_BattleNet.SendWhisper, bnID, message)
-    elseif _G.BNSendWhisper then
-      pcall(_G.BNSendWhisper, bnID, message)
+    local sendBN = (C_BattleNet and C_BattleNet.SendWhisper) or _G.BNSendWhisper
+    if not sendBN then
+      print("|cffdfba69Glass Whisper Info|r:", L["The whisper couldn't be sent:"], "no Battle.net whisper API")
+      return
     end
+    local ok, problem = pcall(sendBN, bnID, message)
+    if not ok then print("|cffdfba69Glass Whisper Info|r:", L["The whisper couldn't be sent:"], problem) end
     return
   end
-  if not chat.target then return end
+  if not chat.target then
+    print("|cffdfba69Glass Whisper Info|r:", L["The whisper couldn't be sent:"], "no target ("..tostring(chat.key)..")")
+    return
+  end
   local target = WhisperTarget(chat.target)
   if ChatLocked() then
     table.insert(queued, { target = target, message = message })
@@ -1456,7 +1509,10 @@ local function KeyOf(kind, sender, bnID)
   if kind.bn then
     if not Readable(bnID) then return nil end
     local tag = BNetTag(bnID)
-    return tag and ("bn:"..tag) or (bnID and ("bnid:"..bnID)) or nil
+    if tag then return "bn:"..tag end
+    -- (an entry with no BattleTag: a character, in its own chat)
+    local key = TaglessCharacter(BNetFriendByID(bnID))
+    return key or (bnID and ("bnid:"..bnID)) or nil
   end
   return "w:"..WhisperTarget(sender):lower()
 end
@@ -1537,16 +1593,23 @@ end
 local function OnBNetTell(name)
   if not On() or name == nil or not Readable(name) then return end
   if not (C_BattleNet and C_BattleNet.GetFriendAccountInfo) then return end
-  local tag
+  local account
   for i = 1, (_G.BNGetNumFriends and _G.BNGetNumFriends() or 0) do
     local info = C_BattleNet.GetFriendAccountInfo(i)
     if info and Readable(info.accountName) and info.accountName == name then
-      tag = info.battleTag
+      account = info
       break
     end
   end
-  if not tag or not Readable(tag) then return end
-  OpenNew("bn:"..tag, { bn = true, tag = tag, short = tag:match("^[^#]+") })
+  if not account then return end
+  local tag = Tag(account.battleTag)
+  if tag then
+    OpenNew("bn:"..tag, { bn = true, tag = tag, short = tag:match("^[^#]+") })
+    return
+  end
+  -- (no BattleTag: a character, whispered as one)
+  local key, target = TaglessCharacter(account)
+  if key then OpenNew(key, { bn = false, target = target, short = target:match("^[^-]+") }) end
 end
 
 local function HookTells()
@@ -1593,7 +1656,7 @@ end
 -- Called when WhisperInfo learned something about someone
 function ns.OnInfoChanged(key)
   if not (frame and frame:IsShown() and selected) then return end
-  if key == nil or ns.Key(Chat(selected).target) == key or selected:sub(1, 3) == "bn:" then RenderChat() end
+  if key == nil or ns.Key(Chat(selected).target) == key or Chat(selected).bn then RenderChat() end
 end
 
 ----
@@ -1607,6 +1670,10 @@ events:SetScript("OnEvent", function (self, event, ...)
     if not db then return end
     db.hiddenChats = db.hiddenChats or {}
     db.bnetChars = db.bnetChars or {}
+    -- (remembered with an empty BattleTag before: forgotten)
+    for key, tag in pairs(db.bnetChars) do
+      if not Tag(tag) then db.bnetChars[key] = nil end
+    end
     for name in pairs(EVENTS) do self:RegisterEvent(name) end
     self:RegisterEvent("BN_FRIEND_INFO_CHANGED")
     HookTells()

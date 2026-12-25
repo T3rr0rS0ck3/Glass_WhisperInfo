@@ -277,7 +277,8 @@ local function Info(conversation)
   local name = conversation.target
   if conversation.bn then
     name = nil
-    local account = BNetFriend(conversation.tag)
+    -- (a friend the game gives no BattleTag: the messenger found them by id)
+    local account = conversation.account or BNetFriend(conversation.tag)
     local game = account and account.gameAccountInfo
     info.account = account
     if game and game.isOnline and game.clientProgram == _G.BNET_CLIENT_WOW and Text(game.characterName) then
