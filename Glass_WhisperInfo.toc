@@ -17,4 +17,5 @@ WhisperInfo.lua
 ChatChannels.lua
 Messenger.lua
 ChatOrder.lua
+RollWindow.lua
 Options.lua

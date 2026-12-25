@@ -186,6 +186,19 @@ local T = {
   ["Where new messages appear in Glass' chat tabs. Newest on top: a new message comes in at the top and pushes the older ones down; scroll down for older messages. Separate windows and the combat log stay as they are; the fade at the top is off then."] =
     "Wo neue Nachrichten in den Chat-Tabs von Glass erscheinen. Neueste oben: eine neue Nachricht kommt oben rein und schiebt die älteren nach unten; nach unten scrollen für ältere Nachrichten. Abgelöste Fenster und das Kampflog bleiben, wie sie sind; das Ausblenden am oberen Rand ist dann aus.",
 
+  -- Roll tab
+  ["Roll"] = "Würfeln",
+  ["Roll 1-%d"] = "Würfeln 1-%d",
+  ["1-%d"] = "1-%d",
+  ["Click rolls"] = "Klick würfelt",
+  ["(offspec)"] = "(Offspec)",
+  ["Create the tab “%s” for the rolls?\n\nThe interface reloads to finish."] =
+    "Den Tab „%s“ für die Würfelergebnisse anlegen?\n\nDas Interface lädt dafür neu.",
+  ["Create tab"] = "Tab anlegen",
+  ["Roll tab"] = "Würfel-Tab",
+  ["A chat tab “Roll” that shows the rolls: yours in gold, 1-99 marked as offspec; the other tabs leave them out. The first click opens the tab, a click while it's open rolls; its right-click menu has other ranges. Turning it on creates the tab, the interface reloads for that. Closing the tab turns it off."] =
+    "Ein Chat-Tab „Würfeln“, der die Würfelergebnisse zeigt: deine in Gold, 1-99 als Offspec markiert; die anderen Tabs zeigen sie dann nicht mehr. Der erste Klick öffnet den Tab, ein Klick, während er offen ist, würfelt; sein Rechtsklick-Menü hat andere Bereiche. Einschalten legt den Tab an, dafür lädt das Interface neu. Den Tab schließen schaltet ihn aus.",
+
   -- Settings: stored info
   ["Stored info"] = "Gespeicherte Infos",
   ["Keep info"] = "Infos behalten",

@@ -996,6 +996,8 @@ ns.DEFAULTS = {
   messengerAutoOpen = true,   -- a new whisper opens the messenger
   bnetMerge = true,           -- a Battle.net friend's characters in the friend's one chat
   chatOrder = "bottom",       -- the main chat: newest message at the "bottom" (Glass) or on "top"
+  rollWindow = false,         -- a chat tab that shows the rolls (a click on it rolls)
+  rollMax = 100,              -- what a click on it rolls: 1 to this (its menu)
 }
 ns.BUTTONS = BUTTONS
 -- (for the messenger, Messenger.lua)
@@ -1012,6 +1014,7 @@ function ns.Apply()
   for _, window in ipairs(windows) do Update(window) end
   if ns.MessengerApply then ns.MessengerApply() end
   if ns.ChatOrderApply then ns.ChatOrderApply() end
+  if ns.RollWindowApply then ns.RollWindowApply() end
 end
 
 -- The Glass windows found so far (the messenger hides them)

@@ -235,6 +235,8 @@ local function Fill(category, layout)
     { "bottom", L["Newest at the bottom"] },
     { "top", L["Newest on top"] },
   }, L["Where new messages appear in Glass' chat tabs. Newest on top: a new message comes in at the top and pushes the older ones down; scroll down for older messages. Separate windows and the combat log stay as they are; the fade at the top is off then."])
+  Checkbox(category, "rollWindow", L["Roll tab"],
+    L["A chat tab “Roll” that shows the rolls: yours in gold, 1-99 marked as offspec; the other tabs leave them out. The first click opens the tab, a click while it's open rolls; its right-click menu has other ranges. Turning it on creates the tab, the interface reloads for that. Closing the tab turns it off."])
 
   Header(layout, L["Whisper windows"])
   Dropdown(category, "infoPlace", L["Show the info"], {
