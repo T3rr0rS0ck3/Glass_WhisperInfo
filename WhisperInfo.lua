@@ -994,6 +994,7 @@ ns.DEFAULTS = {
   messengerFontSize = 13,     -- the messages' text size
   messengerAutoOpen = true,   -- a new whisper opens the messenger
   bnetMerge = true,           -- a Battle.net friend's characters in the friend's one chat
+  chatOrder = "bottom",       -- the main chat: newest message at the "bottom" (Glass) or on "top"
 }
 ns.BUTTONS = BUTTONS
 -- (for the messenger, Messenger.lua)
@@ -1009,6 +1010,7 @@ function ns.Apply()
   if not db.settings.auto then wipe(whoQueue) end
   for _, window in ipairs(windows) do Update(window) end
   if ns.MessengerApply then ns.MessengerApply() end
+  if ns.ChatOrderApply then ns.ChatOrderApply() end
 end
 
 -- The Glass windows found so far (the messenger hides them)

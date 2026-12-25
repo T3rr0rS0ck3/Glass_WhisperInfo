@@ -16,4 +16,5 @@ Locales.lua
 WhisperInfo.lua
 ChatChannels.lua
 Messenger.lua
+ChatOrder.lua
 Options.lua

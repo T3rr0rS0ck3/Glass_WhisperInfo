@@ -178,6 +178,14 @@ local T = {
     "Die Flüsterfenster von Glass wurden eingeschaltet (Glass › Flüstern), der Messenger braucht sie.",
   ["The messenger style is off: /gwi > Whisper window style."] = "Der Messenger-Stil ist aus: /gwi › Stil der Flüsterfenster.",
 
+  -- Settings: main chat
+  ["Main chat"] = "Hauptchat",
+  ["Order of the messages"] = "Reihenfolge der Nachrichten",
+  ["Newest at the bottom"] = "Neueste unten",
+  ["Newest on top"] = "Neueste oben",
+  ["Where new messages appear in Glass' chat tabs. Newest on top: a new message comes in at the top and pushes the older ones down; scroll down for older messages. Separate windows and the combat log stay as they are; the fade at the top is off then."] =
+    "Wo neue Nachrichten in den Chat-Tabs von Glass erscheinen. Neueste oben: eine neue Nachricht kommt oben rein und schiebt die älteren nach unten; nach unten scrollen für ältere Nachrichten. Abgelöste Fenster und das Kampflog bleiben, wie sie sind; das Ausblenden am oberen Rand ist dann aus.",
+
   -- Settings: stored info
   ["Stored info"] = "Gespeicherte Infos",
   ["Keep info"] = "Infos behalten",

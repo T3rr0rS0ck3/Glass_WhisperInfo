@@ -230,6 +230,12 @@ local function Fill(category, layout)
   Checkbox(category, "messengerAutoOpen", L["Open the messenger for a new whisper"],
     L["A new whisper opens the messenger on that chat. If it's open on another chat, that chat stays and the new one shows a count."])
 
+  Header(layout, L["Main chat"])
+  Dropdown(category, "chatOrder", L["Order of the messages"], {
+    { "bottom", L["Newest at the bottom"] },
+    { "top", L["Newest on top"] },
+  }, L["Where new messages appear in Glass' chat tabs. Newest on top: a new message comes in at the top and pushes the older ones down; scroll down for older messages. Separate windows and the combat log stay as they are; the fade at the top is off then."])
+
   Header(layout, L["Whisper windows"])
   Dropdown(category, "infoPlace", L["Show the info"], {
     { "line", L["On its own line under the name"] },
