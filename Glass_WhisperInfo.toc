@@ -7,10 +7,13 @@
 ## X-Curse-Project-ID: 1840766
 ## Dependencies: Glass
 ## SavedVariables: GlassWhisperInfoDB
+## SavedVariablesPerCharacter: GlassWhisperInfoCharDB
 ## IconTexture: Interface\AddOns\Glass_WhisperInfo\Media\logo
 ## Category-enUS: Chat & Communication
 ## Category-deDE: Chat & Kommunikation
 
 Locales.lua
 WhisperInfo.lua
+ChatChannels.lua
+Messenger.lua
 Options.lua

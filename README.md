@@ -20,6 +20,7 @@ A plugin for **Glass Forever** that turns its whisper windows into something lik
 - **Remembers** what it learned (60 days by default, adjustable)
 - **Info on its own line or in the title**, class left out of the text while the class icon shows it
 - **Adjustable sizes**: class icon, title font, info font, buttons (buttons sit in a column on the right and never cover text)
+- **Default channel per chat window**: give each chat tab its own channel (Say, Guild, Party, /1 …) – switch to the "Guild" tab and you type in guild chat. Set in the settings or by right-clicking a tab, saved per character; "Unchanged" leaves a window alone. Not changed in instances or combat (the game guards its chat there), set again when you're out.
 - **Settings page** in the game's Options, under Glass Forever → Whisper Info
 - **English and German**, following the game client's language
 - **No changes to Glass**: the plugin finds Glass' whisper windows and adds to them, so updating Glass doesn't break it

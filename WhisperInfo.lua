@@ -819,6 +819,7 @@ local function Update(window)
 end
 
 function Refresh(key)
+  if ns.OnInfoChanged then ns.OnInfoChanged(key) end
   for _, window in ipairs(windows) do
     if window:IsShown() and (not key or not window.wiInfo or window.wiInfo.key == key or window.wiInfo.key == nil) then
       Update(window)
@@ -987,14 +988,31 @@ ns.DEFAULTS = {
   titleSize = 0,    -- the name in the title (0: as Glass has it)
   classIconSize = 14, -- the class icon in front of the name, in pixels
   infoSize = 0,     -- the info line's text size (0: as the title)
+  whisperStyle = "glass",     -- the whisper windows: "glass" (Glass' own) or "messenger"
+  messengerTheme = "whatsapp", -- the messenger's colors: "whatsapp" or "imessage"
+  messengerListWidth = 210,   -- the list of chats on the left, in pixels
+  messengerFontSize = 13,     -- the messages' text size
+  messengerAutoOpen = true,   -- a new whisper opens the messenger
+  bnetMerge = true,           -- a Battle.net friend's characters in the friend's one chat
 }
 ns.BUTTONS = BUTTONS
+-- (for the messenger, Messenger.lua)
+ns.Info, ns.Summary, ns.ShowTooltip, ns.ClassColor = Info, Summary, ShowTooltip, ClassColor
+ns.Key, ns.Short, ns.Text, ns.ClassFile = Key, Short, Text, ClassFile
+ns.CLASS_ICONS, ns.ICONS = CLASS_ICONS, ICONS
+function ns.QueueWho(name) QueueWho(name) end
+function ns.TryWho() TryWho() end
+function ns.AskLists() AskLists() end
 
 -- After a change in the settings
 function ns.Apply()
   if not db.settings.auto then wipe(whoQueue) end
   for _, window in ipairs(windows) do Update(window) end
+  if ns.MessengerApply then ns.MessengerApply() end
 end
+
+-- The Glass windows found so far (the messenger hides them)
+function ns.GlassWindows() return windows end
 
 function ns.CountPlayers()
   local count = 0

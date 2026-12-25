@@ -179,6 +179,20 @@ local function Dropdown(category, key, name, values, tooltip)
   end, tooltip)
 end
 
+-- The channel you type in when this chat window is open (ChatChannels.lua)
+local function ChannelDropdown(category, window)
+  local Settings = _G.Settings
+  local setting = Setting(category, "channel_"..window.id, Settings.VarType.String, window.name, "NONE",
+    function () return ns.GetWindowChannel(window.id) end,
+    function (value) ns.SetWindowChannel(window.id, value) end)
+  local create = Settings.CreateDropdown or Settings.CreateDropDown
+  create(category, setting, function ()
+    local container = Settings.CreateControlTextContainer()
+    for _, entry in ipairs(ns.ChannelChoices(window.id)) do container:Add(entry[1], entry[2]) end
+    return container:GetData()
+  end, L["The channel you type in when the window “%s” is open. Unchanged: the channel stays as it is. Also by right-clicking the window's tab. Not changed in instances and in combat; set when you're out again."]:format(window.name))
+end
+
 _G.StaticPopupDialogs["GLASS_WHISPERINFO_CLEAR"] = {
   text = L["Glass Forever – Whisper Info:\nDelete all stored player info?"],
   button1 = _G.YES or "Ja",
@@ -197,6 +211,24 @@ _G.StaticPopupDialogs["GLASS_WHISPERINFO_CLEAR"] = {
 
 local function Fill(category, layout)
   LogoHeader(layout)
+
+  Header(layout, L["Whisper window style"])
+  Dropdown(category, "whisperStyle", L["Style"], {
+    { "glass", L["Glass (windows)"] },
+    { "messenger", L["Messenger (chat list)"] },
+  }, L["Glass: Glass' own whisper windows. Messenger: one window like WhatsApp or iMessage, your chats on the left, the conversation on the right; the whisper button stays visible all the time (also /chats)."])
+  Dropdown(category, "messengerTheme", L["Messenger colors"], {
+    { "whatsapp", L["WhatsApp (green)"] },
+    { "imessage", L["iMessage (blue)"] },
+  }, L["The colors of the messenger window."])
+  Slider(category, "messengerListWidth", L["Width of the chat list"], ns.LIST_MIN or 150, ns.LIST_MAX or 420, 5,
+    L["How wide the list of chats on the left of the messenger is. Also by dragging the edge between list and chat."], " px")
+  Slider(category, "messengerFontSize", L["Messenger font size"], 10, 20, 1,
+    L["The size of the text in the messenger."], " px")
+  Checkbox(category, "bnetMerge", L["Battle.net friends: one chat for all their characters"],
+    L["Whispers with any character of a Battle.net friend go into that friend's one chat, and you write to them via Battle.net. Off: every character has a chat of its own."])
+  Checkbox(category, "messengerAutoOpen", L["Open the messenger for a new whisper"],
+    L["A new whisper opens the messenger on that chat. If it's open on another chat, that chat stays and the new one shows a count."])
 
   Header(layout, L["Whisper windows"])
   Dropdown(category, "infoPlace", L["Show the info"], {
@@ -226,6 +258,14 @@ local function Fill(category, layout)
     L["Whoever whispers you (or whom you whisper) is looked up with /who by itself: with your next key press or click, as the game doesn't allow /who from addons without one. Not for guild members, and at most every 15 minutes per person."])
   Checkbox(category, "hideWho", L["Hide automatic /who lines in the chat"],
     L["Don't show the chat lines “[Name]: Level 60 …” of an automatic lookup. Your own /who stays visible."])
+
+  if ns.ChatWindows then
+    local windows = ns.ChatWindows()
+    if #windows > 0 then
+      Header(layout, L["Default channel per chat window"])
+      for _, window in ipairs(windows) do ChannelDropdown(category, window) end
+    end
+  end
 
   Header(layout, L["Stored info"])
   Slider(category, "keepDays", L["Keep info"], 7, 365, 1,

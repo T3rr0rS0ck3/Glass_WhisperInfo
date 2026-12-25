@@ -117,6 +117,67 @@ local T = {
   ["Don't show the chat lines “[Name]: Level 60 …” of an automatic lookup. Your own /who stays visible."] =
     "Die Chatzeilen „[Name]: Stufe 60 …“ einer automatischen Abfrage nicht im Chat zeigen. Deine eigenen /wer-Abfragen bleiben sichtbar.",
 
+  -- Default channel per chat window
+  ["Default channel per chat window"] = "Standard-Channel pro Chatfenster",
+  ["Default channel"] = "Standard-Channel",
+  ["Unchanged"] = "Unverändert",
+  ["%s (not joined)"] = "%s (nicht beigetreten)",
+  ["Say"] = "Sagen",
+  ["Yell"] = "Schreien",
+  ["Guild"] = "Gilde",
+  ["Officer"] = "Offizier",
+  ["Party"] = "Gruppe",
+  ["Raid"] = "Schlachtzug",
+  ["Instance"] = "Instanz",
+  ["The channel you type in when the window “%s” is open. Unchanged: the channel stays as it is. Also by right-clicking the window's tab. Not changed in instances and in combat; set when you're out again."] =
+    "Der Channel, in den du schreibst, wenn das Fenster „%s“ offen ist. Unverändert: der Channel bleibt, wie er ist. Auch per Rechtsklick auf den Tab des Fensters. In Instanzen und im Kampf wird nichts umgestellt; das passiert, sobald du wieder draußen bist.",
+
+  -- Messenger
+  ["Whisper window style"] = "Stil der Flüsterfenster",
+  ["Style"] = "Stil",
+  ["Glass (windows)"] = "Glass (Fenster)",
+  ["Messenger (chat list)"] = "Messenger (Chatliste)",
+  ["Glass: Glass' own whisper windows. Messenger: one window like WhatsApp or iMessage, your chats on the left, the conversation on the right; the whisper button stays visible all the time (also /chats)."] =
+    "Glass: die Flüsterfenster von Glass. Messenger: ein Fenster wie WhatsApp oder iMessage, links deine Chats, rechts der Verlauf; der Flüster-Button ist dann immer sichtbar (auch /chats).",
+  ["Messenger colors"] = "Farben des Messengers",
+  ["WhatsApp (green)"] = "WhatsApp (grün)",
+  ["iMessage (blue)"] = "iMessage (blau)",
+  ["The colors of the messenger window."] = "Die Farben des Messenger-Fensters.",
+  ["Width of the chat list"] = "Breite der Chatliste",
+  ["How wide the list of chats on the left of the messenger is. Also by dragging the edge between list and chat."] =
+    "Wie breit die Liste der Chats links im Messenger ist. Geht auch durch Ziehen an der Kante zwischen Liste und Chat.",
+  ["Battle.net friends: one chat for all their characters"] = "Battle.net-Freunde: ein Chat für alle Charaktere",
+  ["Whispers with any character of a Battle.net friend go into that friend's one chat, and you write to them via Battle.net. Off: every character has a chat of its own."] =
+    "Flüsternachrichten mit jedem Charakter eines Battle.net-Freundes landen in dem einen Chat dieses Freundes, und du schreibst ihm über Battle.net. Aus: jeder Charakter hat einen eigenen Chat.",
+  ["Messenger font size"] = "Schriftgröße im Messenger",
+  ["The size of the text in the messenger."] = "Die Größe der Schrift im Messenger.",
+  ["Open the messenger for a new whisper"] = "Messenger bei neuer Flüsternachricht öffnen",
+  ["A new whisper opens the messenger on that chat. If it's open on another chat, that chat stays and the new one shows a count."] =
+    "Eine neue Flüsternachricht öffnet den Messenger mit diesem Chat. Ist er schon auf einem anderen Chat offen, bleibt der, und der neue zeigt eine Zahl.",
+  ["Chats"] = "Chats",
+  ["Search"] = "Suchen",
+  ["No chats yet"] = "Noch keine Chats",
+  ["Choose a chat on the left"] = "Wähle links einen Chat",
+  ["No messages yet – say hello!"] = "Noch keine Nachrichten – sag Hallo!",
+  ["Write a message"] = "Nachricht schreiben",
+  ["Today"] = "Heute",
+  ["Yesterday"] = "Gestern",
+  ["You: %s"] = "Du: %s",
+  ["to %s"] = "an %s",
+  ["Message (hidden in instances)"] = "Nachricht (in Instanzen verborgen)",
+  ["Message (hidden in instances) – the chat shows it"] = "Nachricht (in Instanzen verborgen) – steht im Chat",
+  ["Remove from list"] = "Aus der Liste entfernen",
+  ["Whispers"] = "Flüstern",
+  ["Click: open the messenger"] = "Klick: Messenger öffnen",
+  ["Right click: style"] = "Rechtsklick: Stil",
+  ["The whisper couldn't be sent:"] = "Die Flüsternachricht konnte nicht gesendet werden:",
+  ["This Battle.net friend isn't online."] = "Dieser Battle.net-Freund ist nicht online.",
+  ["Whispers can't be sent from here in combat in instances. Yours to %s goes out when the fight ends."] =
+    "Im Kampf in Instanzen kann von hier nicht geflüstert werden. Deine Nachricht an %s geht nach dem Kampf raus.",
+  ["Glass' whisper windows were turned on (Glass › Whispers), the messenger needs them."] =
+    "Die Flüsterfenster von Glass wurden eingeschaltet (Glass › Flüstern), der Messenger braucht sie.",
+  ["The messenger style is off: /gwi > Whisper window style."] = "Der Messenger-Stil ist aus: /gwi › Stil der Flüsterfenster.",
+
   -- Settings: stored info
   ["Stored info"] = "Gespeicherte Infos",
   ["Keep info"] = "Infos behalten",
