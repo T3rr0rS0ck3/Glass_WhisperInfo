@@ -202,9 +202,49 @@ local function Select(frame)
   arrived = BoxChannel()
 end
 
+----
+-- Later changes (group, combat, instance): never while you type, and never
+-- over a channel you changed to yourself
+
+local groupState -- "none" / "party" / "raid" / "instance": the last one seen
+local deferred   -- a later change waiting for the box to close
+
+local function GroupState()
+  local IsInGroup, IsInRaid = _G.IsInGroup, _G.IsInRaid
+  local instance = _G.LE_PARTY_CATEGORY_INSTANCE
+  if instance and IsInGroup(instance) then return "instance" end
+  if IsInRaid(_G.LE_PARTY_CATEGORY_HOME) then return "raid" end
+  if IsInGroup(_G.LE_PARTY_CATEGORY_HOME) then return "party" end
+  return "none"
+end
+
+local function BoxOpen()
+  local box = _G.ChatFrame1EditBox
+  return box and box.HasFocus and box:HasFocus()
+end
+
+-- Typed /ra, /g, /1... since the window opened (wasGrouped: in a group
+-- before; without one, Say after party / raid is the game's doing)
+local function UserChanged(wasGrouped)
+  local now = BoxChannel()
+  if not now or now == arrived then return false end
+  if now == "SAY" and GROUP[arrived] and not wasGrouped then return false end
+  return true
+end
+
+-- Puts the window's channel on again, unless you changed it there
+local function Reapply(frame, wasGrouped)
+  if BoxOpen() then deferred = { frame = frame, wasGrouped = wasGrouped }; return end
+  deferred = nil
+  if frame ~= SelectedWindow() and frame ~= current then return end
+  if UserChanged(wasGrouped) then pending = nil; return end
+  Apply(frame)
+  arrived = BoxChannel()
+end
+
 -- Tried again when what was missing may be there now
 local function Retry()
-  if pending and pending == SelectedWindow() then Apply(pending) end
+  if pending and pending == SelectedWindow() then Reapply(pending, groupState ~= "none") end
 end
 
 -- Without a group the game turns party / raid into Say when the box opens
@@ -227,6 +267,16 @@ local function KeepGroupChannel(box)
   end)
 end
 
+-- The box closed (sent or left): what waited for it is done now
+local function BoxClosed()
+  if not deferred then return end
+  -- (after the game's own code for sending and closing)
+  C_Timer.After(0, function ()
+    local waiting = deferred
+    if waiting and not BoxOpen() then Reapply(waiting.frame, waiting.wasGrouped) end
+  end)
+end
+
 local function WatchBoxes()
   for i = 1, (_G.NUM_CHAT_WINDOWS or 10) do
     local box = _G["ChatFrame"..i.."EditBox"]
@@ -235,18 +285,24 @@ local function WatchBoxes()
       -- (the game's own HookScript: Glass mixes AceHook's into the box)
       local HookScript = getmetatable(box).__index.HookScript
       HookScript(box, "OnEditFocusGained", KeepGroupChannel)
+      HookScript(box, "OnEditFocusLost", BoxClosed)
     end
   end
 end
 
--- A group joined or left: a party / raid window gets its channel again
+-- A group joined, left or turned into a raid: a party / raid window gets
+-- its channel again. Not when someone merely joins or leaves (in a raid
+-- that's all the time), and not over a channel you typed yourself.
 local function GroupChanged()
+  local before = groupState
+  groupState = GroupState()
+  if before == groupState then return end
+  local wasGrouped = before ~= nil and before ~= "none"
   if not (current and cdb) or current ~= SelectedWindow() then return Retry() end
   local id = current:GetID()
   local value = lastUsed[id] or cdb.channels[id]
   if value and GROUP[value] then
-    Apply(current)
-    arrived = BoxChannel()
+    Reapply(current, wasGrouped)
   else
     Retry()
   end
@@ -356,6 +412,7 @@ events:SetScript("OnEvent", function (self, event, ...)
   elseif event == "PLAYER_ENTERING_WORLD" then
     -- (at login the tab that's open; after an instance, the one that waited)
     C_Timer.After(1, function ()
+      if not groupState then groupState = GroupState() end
       if pending then Retry() elseif not current then Select(SelectedWindow()) end
     end)
   elseif event == "GROUP_ROSTER_UPDATE" then
