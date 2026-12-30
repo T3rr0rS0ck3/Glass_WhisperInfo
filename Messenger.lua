@@ -14,8 +14,10 @@
 -- menu) opens the messenger on that person instead. The envelope here is
 -- always there, also with no chat open.
 --
--- Text the game hides in instances ("secret") can't be measured or saved:
--- such a message shows as a note, the chat has it.
+-- Text the game hides in instances ("secret") can't be read, measured or
+-- saved: the game still draws it, so it shows in its bubble as Glass does
+-- (about two lines high), and is read again after the fight. A whisper whose sender is hidden too waits until the game tells
+-- who it was (see "Whispers").
 
 local _, ns = ...
 local L = ns.L
@@ -65,7 +67,9 @@ local frame           -- the messenger window
 local button          -- the envelope
 local selected        -- the key of the chat shown
 local unread = {}     -- key -> new messages not seen yet
-local session = {}    -- key -> this session's lines { time, out, text, secret }
+local session = {}    -- key -> this session's lines { time, out, text, secret, hidden }
+                      -- (hidden: the secret text itself, only to be drawn;
+                      -- hasHidden says it's there, as comparing it is an error)
 local sessionStart = time()
 local search = ""
 local listOffset = 0  -- rows scrolled past in the list
@@ -344,7 +348,10 @@ local function Lines(key)
       end
     end
     for _, entry in ipairs(session[raw] or {}) do
-      table.insert(lines, { time = entry.time, out = entry.out, text = entry.text, secret = entry.secret, from = from })
+      table.insert(lines, {
+        time = entry.time, out = entry.out, text = entry.text, secret = entry.secret, from = from,
+        hidden = entry.hidden, hasHidden = entry.hasHidden,
+      })
     end
   end
   for i, entry in ipairs(lines) do entry.order = i end
@@ -407,6 +414,8 @@ end
 local function UnreadTotal()
   local total = 0
   for _, count in pairs(unread) do total = total + count end
+  -- (and whispers from someone the game hid for now)
+  if ns.PendingWhisperCount then total = total + ns.PendingWhisperCount() end
   return total
 end
 
@@ -734,6 +743,8 @@ local function Bubble(i)
   end)
   bubble:SetScript("OnHyperlinkLeave", function () GameTooltip:Hide() end)
   bubble:SetScript("OnHyperlinkClick", function (_, link, text)
+    -- (a link in secret text can't be read: only its tooltip works)
+    if not (Readable(link) and Readable(text)) then return end
     if IsShiftKeyDown() and frame.input then
       frame.input:SetFocus()
       frame.input:Insert(text)
@@ -858,9 +869,17 @@ local function RenderChat()
     bubble.who:SetShown(whoText ~= nil)
     lastOut, lastFrom = out, line.from
     local readable = not line.secret and Readable(line.text) and type(line.text) == "string"
+    -- (secret text: drawn by the game, unread; its size is a guess)
+    local drawn = not readable and line.hasHidden
     SetFont(bubble.text, size)
     bubble.text:SetWidth(0)
-    bubble.text:SetText(readable and line.text or L["Message (hidden in instances) – the chat shows it"])
+    if readable then
+      bubble.text:SetText(line.text)
+    elseif drawn then
+      bubble.text:SetText(line.hidden)
+    else
+      bubble.text:SetText(L["Message (hidden in instances) – the chat shows it"])
+    end
     SetFont(bubble.time, timeSize)
     bubble.time:SetText(date("%H:%M", line.time))
     local timeWidth = (Measure(bubble.time) or 30) + 6
@@ -868,7 +887,7 @@ local function RenderChat()
     local textWidth = math.min(maxText, natural)
     bubble.text:SetWidth(textWidth)
     local textHeight = bubble.text:GetStringHeight()
-    if not Readable(textHeight) then textHeight = size * 2 end
+    if not Readable(textHeight) then textHeight = size * 2.4 end
     local whoHeight, whoWidth = 0, 0
     if whoText then
       whoHeight = size + 1
@@ -887,7 +906,7 @@ local function RenderChat()
     bubble:SetSize(boxWidth, boxHeight)
     Color(bubble.bg, out and theme.outgoing or theme.incoming)
     TextColor(bubble.text, out and theme.outText or theme.text)
-    if not readable then bubble.text:SetTextColor(0.6, 0.6, 0.6) end
+    if not readable and not drawn then bubble.text:SetTextColor(0.6, 0.6, 0.6) end
     TextColor(bubble.time, out and theme.outDim or theme.dim)
     bubble:ClearAllPoints()
     if out then
@@ -1517,17 +1536,177 @@ local function KeyOf(kind, sender, bnID)
   return "w:"..WhisperTarget(sender):lower()
 end
 
+-- In instances (a boss fight, a key, rated PvP) the game can hide even who
+-- whispered, not just the text: such a whisper waits here, with the game's
+-- number for its line, and goes in its chat once the game tells again who it
+-- was (after the fight). Secret text is filled in the same way.
+local pendingWhispers = {} -- { time, out, kind, lineID, guid, text }
+local PENDING_FOR = 3 * 3600
+
+local function LineValue(api, lineID)
+  local get = C_ChatInfo and C_ChatInfo[api]
+  if not get or lineID == nil then return nil end
+  local ok, value = pcall(get, lineID)
+  if not ok or not Readable(value) or type(value) ~= "string" or value == "" then return nil end
+  return value
+end
+
+local function ReadableID(value)
+  return Readable(value) and type(value) == "number" and value or nil
+end
+
+-- Who whispered, from what the game tells by now: a chat key, or nil
+local function PendingKey(entry)
+  local sender = entry.sender or LineValue("GetChatLineSenderName", entry.lineID)
+  if not sender and not entry.kind.bn and entry.guid and _G.GetPlayerInfoByGUID then
+    local ok, _, _, _, _, _, name, realm = pcall(_G.GetPlayerInfoByGUID, entry.guid)
+    if ok and Readable(name) and type(name) == "string" and name ~= "" then
+      sender = name
+      if Readable(realm) and type(realm) == "string" and realm ~= "" then sender = name.."-"..realm end
+    end
+  end
+  if not sender then return nil end
+  if not entry.kind.bn then return KeyOf(entry.kind, sender) end
+  -- (Battle.net: the sender is the friend's account name)
+  if not (C_BattleNet and C_BattleNet.GetFriendAccountInfo) then return nil end
+  for i = 1, (_G.BNGetNumFriends and _G.BNGetNumFriends() or 0) do
+    local info = C_BattleNet.GetFriendAccountInfo(i)
+    if info and Readable(info.accountName) and info.accountName == sender then
+      return KeyOf(entry.kind, sender, ReadableID(info.bnetAccountID))
+    end
+  end
+  return nil
+end
+
+-- A line that was secret, now readable: also kept by Glass for next time
+local function SaveLine(raw, line)
+  local glassDB = Glass.db
+  if not (glassDB and glassDB.char) then return end
+  if glassDB.profile and glassDB.profile.keepHistory == false then return end
+  glassDB.char.whisperConversations = glassDB.char.whisperConversations or {}
+  local list = glassDB.char.whisperConversations
+  if type(list[raw]) ~= "table" then list[raw] = { lines = {} } end
+  if type(list[raw].lines) ~= "table" then list[raw].lines = {} end
+  local lines = list[raw].lines
+  local at = #lines + 1
+  while at > 1 and (tonumber(lines[at - 1].time) or 0) > line.time do at = at - 1 end
+  table.insert(lines, at, { time = line.time, out = line.out, text = line.text })
+end
+
+local function AddSessionLine(raw, line)
+  session[raw] = session[raw] or {}
+  local own = session[raw]
+  -- (in time order: a whisper that waited goes where it belongs)
+  local at = #own + 1
+  while at > 1 and own[at - 1].time > line.time do at = at - 1 end
+  table.insert(own, at, line)
+  while #own > 300 do table.remove(own, 1) end
+  groups = nil
+end
+
+local function ResolvePending()
+  if ChatLocked() then return end
+  local changed = false
+  -- Secret text in lines whose sender was known
+  for raw, own in pairs(session) do
+    for _, line in ipairs(own) do
+      if line.secret and line.lineID then
+        local text = LineValue("GetChatLineText", line.lineID)
+        if text then
+          line.text, line.secret, line.lineID = text, false, nil
+          line.hidden, line.hasHidden = nil, nil
+          SaveLine(raw, line)
+          changed = true
+        elseif time() - line.time > PENDING_FOR then
+          line.lineID = nil
+        end
+      end
+    end
+  end
+  -- Whispers from someone the game hid
+  for i = #pendingWhispers, 1, -1 do
+    local entry = pendingWhispers[i]
+    local raw = PendingKey(entry)
+    if raw then
+      table.remove(pendingWhispers, i)
+      local text = Readable(entry.text) and type(entry.text) == "string" and entry.text
+        or LineValue("GetChatLineText", entry.lineID)
+      local line = { time = entry.time, out = entry.kind.out, text = text or nil, secret = not text }
+      -- (Readable first: even comparing secret text with nil is an error)
+      if not text and not Readable(entry.text) then
+        line.hidden, line.hasHidden = entry.text, true
+        line.lineID = entry.lineID
+      end
+      AddSessionLine(raw, line)
+      if text then SaveLine(raw, line) end
+      local key = Canonical(raw)
+      db.hiddenChats[key] = nil
+      if not entry.kind.out and not (frame and frame:IsShown() and selected == key) then
+        unread[key] = (unread[key] or 0) + 1
+      end
+      changed = true
+    elseif time() - entry.time > PENDING_FOR then
+      table.remove(pendingWhispers, i)
+      changed = true
+    end
+  end
+  if changed and On() then
+    Render()
+    if button then button.Update() end
+  end
+end
+
+local function HasPending()
+  if #pendingWhispers > 0 then return true end
+  for _, own in pairs(session) do
+    for _, line in ipairs(own) do
+      if line.secret and line.lineID then return true end
+    end
+  end
+  return false
+end
+
+function ns.PendingWhisperCount()
+  local count = 0
+  for _, entry in ipairs(pendingWhispers) do
+    if not entry.kind.out then count = count + 1 end
+  end
+  return count
+end
+
 local function OnWhisper(event, text, sender, ...)
   local kind = EVENTS[event]
-  if not kind or not Readable(sender) or type(sender) ~= "string" or sender == "" then return end
+  if not kind then return end
+  local lineID = ReadableID((select(9, ...)))
+  if not Readable(sender) then
+    -- (who it was: hidden for now, see above)
+    local guid = select(10, ...)
+    table.insert(pendingWhispers, {
+      time = time(), kind = kind, lineID = lineID, text = text,
+      guid = Readable(guid) and type(guid) == "string" and guid ~= "" and guid or nil,
+    })
+    if On() and button then button.Update() end
+    return
+  end
+  if type(sender) ~= "string" or sender == "" then return end
   local bnID = select(11, ...)
   local raw = KeyOf(kind, sender, bnID)
-  if not raw then return end
-  local secret = not Readable(text)
-  session[raw] = session[raw] or {}
-  table.insert(session[raw], { time = time(), out = kind.out, text = (not secret) and text or nil, secret = secret })
-  while #session[raw] > 300 do table.remove(session[raw], 1) end
-  groups = nil
+  if not raw then
+    -- (a Battle.net friend whose account id the game hid: by name, later)
+    if kind.bn then
+      table.insert(pendingWhispers, { time = time(), kind = kind, lineID = lineID, text = text, sender = sender })
+      if On() and button then button.Update() end
+    end
+    return
+  end
+  local line = { time = time(), out = kind.out }
+  if Readable(text) then
+    line.text = text
+  else
+    -- (secret: kept only to be drawn; never tested, as that's an error)
+    line.secret, line.hidden, line.hasHidden, line.lineID = true, text, true, lineID
+  end
+  AddSessionLine(raw, line)
   -- (a friend's character: in the friend's chat)
   local key = Canonical(raw)
   db.hiddenChats[key] = nil
@@ -1680,7 +1859,10 @@ events:SetScript("OnEvent", function (self, event, ...)
     -- (Glass makes its envelope and restores its windows a few seconds in)
     C_Timer.After(1, ns.MessengerApply)
     C_Timer.After(4, ns.MessengerApply)
-    C_Timer.NewTicker(1, function () if On() then Watch() end end)
+    C_Timer.NewTicker(1, function ()
+      if On() then Watch() end
+      if HasPending() then ResolvePending() end
+    end)
     _G.SLASH_GLASSMESSENGER1 = "/chats"
     _G.SlashCmdList.GLASSMESSENGER = function ()
       if not On() then
