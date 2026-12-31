@@ -85,6 +85,12 @@ local function Slide(smf, from, to, duration, done)
   )
 end
 
+-- (Glass' chat used to be a ScrollFrame; now it's a plain frame that Glass
+-- scrolls itself, with nothing to lay out)
+local function UpdateRect(smf)
+  if smf.UpdateScrollChildRect then smf:UpdateScrollChildRect() end
+end
+
 local function ShowAll(smf)
   for _, message in ipairs(smf.state.messages) do message:Show() end
 end
@@ -132,7 +138,7 @@ local function Relayout(smf)
   smf.slider:SetHeight(height)
 
   AtNewest(smf)
-  smf:UpdateScrollChildRect()
+  UpdateRect(smf)
   if top then
     -- (no overflow below the chat: there it showed older messages under the
     -- edit box; new ones come in at the top, out of the frame's top edge)
@@ -231,7 +237,7 @@ function Top.Update(smf, incoming, reverse)
     end
   else
     -- The same messages stay in sight: the new ones above push them down
-    smf:UpdateScrollChildRect()
+    UpdateRect(smf)
     local scroll = Scroll(smf) + (reverse and 0 or added)
     local last = math.max(TopScroll(smf), sliderHeight - smf.config.height)
     smf:SetVerticalScroll(math.min(scroll, last))
@@ -257,7 +263,7 @@ function Top.ScrollMessages(smf, amount)
   local first = TopScroll(smf)
   local last = math.max(first, SliderHeight(smf) - smf.config.height)
   local scroll = math.max(first, math.min(Scroll(smf) + amount, last))
-  smf:UpdateScrollChildRect()
+  UpdateRect(smf)
   smf:SetHeight(smf.config.height)
   smf:SetVerticalScroll(scroll)
 
@@ -283,9 +289,14 @@ end
 
 -- Glass' fade at the top would fade the newest messages: off
 function Top.FadeTop(smf)
+  local view = smf.view
+  if view and view.ClearAlphaGradient then view:ClearAlphaGradient() end
+  -- (so Glass sets its fade again once its own FadeTop is back)
+  smf.glassTopZone = 0
+  -- (older Glass faded each message)
   for _, message in ipairs(smf.state.messages) do
-    message:SetTopMask(nil)
-    message:SetTopAlpha(1)
+    if message.SetTopMask then message:SetTopMask(nil) end
+    if message.SetTopAlpha then message:SetTopAlpha(1) end
   end
 end
 
